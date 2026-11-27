@@ -88,7 +88,8 @@ export class Presence extends DurableObject {
     const live = combine(devices, Date.now());
 
     const recent = await this.ctx.storage.get(RECENT_KEY);
-    return recentForSite(recent, live.activities);
+    const last = await this.ctx.storage.get(LAST_PLAYED_KEY);
+    return recentForSite(recent, live.activities, last);
   }
 
   /* ---------- Agents ---------- */

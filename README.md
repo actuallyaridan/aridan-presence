@@ -15,8 +15,14 @@ What I'm listening to or playing, for the music widget on
 cd worker
 npm install
 npx wrangler secret put AGENT_TOKEN   # once; anything long and random
+npx wrangler secret put GITHUB_TOKEN  # once; for the GitHub card below
 npm run deploy
 ```
+
+It also draws the two cards on my GitHub profile, `/readme/music.svg` and
+`/readme/github.svg` (`?theme=light` for the light ones), styled like GitHub
+but coloured by the album art the same way the site is. `GITHUB_TOKEN` can be a fine-grained token with no permissions
+at all; without it the GitHub card just says it's taking a break.
 
 For local testing, put `AGENT_TOKEN=...` in `worker/.dev.vars` and run
 `npm run dev`.

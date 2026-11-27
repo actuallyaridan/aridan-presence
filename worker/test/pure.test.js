@@ -139,3 +139,18 @@ test("marks the newest song while it is still playing", () => {
   assert.equal(recentForSite(list, []).tracks[0].playing, undefined);
   assert.deepEqual(recentForSite(null, []), { tracks: [] });
 });
+
+test("times the newest song by when it stopped, once nothing plays", () => {
+  const a = { type: 2, name: "Apple Music", details: "A", timestamps: { start: 1 } };
+  const b = { type: 2, name: "Apple Music", details: "B" };
+  const list = [{ activity: { type: 2, name: "Apple Music", details: "A" }, at: 2 }, { activity: b, at: 1 }];
+  const stopped = { activity: a, playing: false, at: 500 };
+
+  const idle = recentForSite(list, [], stopped);
+  assert.equal(idle.tracks[0].at, 500);
+  assert.equal(idle.tracks[1].at, 1);
+
+  // Still playing, or a different song stopped: start times stay.
+  assert.equal(recentForSite(list, [a], { activity: a, playing: true, at: 2 }).tracks[0].at, 2);
+  assert.equal(recentForSite(list, [], { activity: b, playing: false, at: 500 }).tracks[0].at, 2);
+});

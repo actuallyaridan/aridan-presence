@@ -119,9 +119,12 @@ export function nextRecent(recent, activities, now) {
   return [entry].concat(list).slice(0, RECENT_MAX);
 }
 
-// The list as the site gets it. The newest entry is marked while it is still
-// the song playing, so the site can say so rather than "3 minutes ago".
-export function recentForSite(recent, activities) {
+// The list as the site gets it. Each song is timed by when it started, with
+// one exception: with nothing playing, the newest is timed by when it stopped
+// instead, so it says the same as the card's "Last played" right above it.
+// While it is still playing it is marked, so the site can say so rather than
+// "3 minutes ago".
+export function recentForSite(recent, activities, last) {
   const list = recent || [];
   const music = activities.find((activity) => activity.type === LISTENING);
 
@@ -131,6 +134,11 @@ export function recentForSite(recent, activities) {
 
     if (i === 0 && music && sameSong(list[i].activity, music)) {
       track.playing = true;
+    }
+
+    const stopped = last && !last.playing && sameSong(list[i].activity, last.activity);
+    if (i === 0 && !music && stopped) {
+      track.at = last.at;
     }
 
     tracks.push(track);

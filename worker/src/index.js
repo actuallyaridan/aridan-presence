@@ -9,6 +9,9 @@
 //   GET    /recent           The songs played lately, newest first:
 //                            { tracks: [{ activity, at, playing? }] }.
 //
+//   GET    /readme/<card>.svg  Cards for github.com/actuallyaridan, painted
+//                            in the album accent - see readme/index.js.
+//
 // While nothing is playing, both answers also carry "last_played":
 // { activity, at } - the last song, and when it stopped.
 //
@@ -17,6 +20,7 @@
 
 import { Presence } from "./presence.js";
 import { cleanActivities } from "./activity.js";
+import { isReadmePath, handleReadme } from "./readme/index.js";
 
 export { Presence };
 
@@ -50,6 +54,10 @@ export default {
 
       const recent = await presence.recent();
       return json(recent);
+    }
+
+    if (isReadmePath(url.pathname)) {
+      return handleReadme(request, env, presence);
     }
 
     const match = url.pathname.match(DEVICE_PATH);
