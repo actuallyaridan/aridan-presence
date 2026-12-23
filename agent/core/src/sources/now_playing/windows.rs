@@ -216,6 +216,12 @@ async fn read_track(session: &Session, player: &str) -> Option<Track> {
     let artist = properties.Artist().map(|text| text.to_string()).unwrap_or_default();
     let album = properties.AlbumTitle().map(|text| text.to_string()).unwrap_or_default();
 
+    let (artist, album) = if player == "apple-music" {
+        split_apple_music_artist(artist, album)
+    } else {
+        (artist, album)
+    };
+
     let (position_ms, length_ms) = read_timeline(session);
 
     // Windows hands over the cover as an image file in memory, not a web
@@ -234,6 +240,32 @@ async fn read_track(session: &Session, player: &str) -> Option<Track> {
     };
 
     Some(track)
+}
+
+// The Apple Music app leaves the album empty and puts it after the artist
+// instead: "Taylor Swift — reputation". Left like that, neither lyrics nor
+// covers can be found, so the two are taken apart here. That is an em dash
+// with a space on each side; a plain hyphen is part of a name.
+//
+// If the app ever starts filling in the album itself, the artist is only
+// touched when it still ends with that same album.
+fn split_apple_music_artist(artist: String, album: String) -> (String, String) {
+    const SEPARATOR: &str = " — ";
+
+    if !album.trim().is_empty() {
+        let ending = format!("{}{}", SEPARATOR, album);
+        let artist = artist.strip_suffix(&ending).unwrap_or(&artist).to_string();
+        return (artist, album);
+    }
+
+    // The first dash, since an album's name is likelier to have one of its
+    // own than an artist's.
+    match artist.split_once(SEPARATOR) {
+        Some((name, rest)) if !name.trim().is_empty() && !rest.trim().is_empty() => {
+            (name.trim().to_string(), rest.trim().to_string())
+        }
+        _ => (artist, album),
+    }
 }
 
 // How far into the song, and how long it is, in milliseconds.
@@ -280,4 +312,35 @@ fn read_timeline(session: &Session) -> (u64, Option<u64>) {
 fn now_ms() -> i64 {
     let since_1970 = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default();
     since_1970.as_millis() as i64
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn split(artist: &str, album: &str) -> (String, String) {
+        split_apple_music_artist(artist.to_string(), album.to_string())
+    }
+
+    fn pair(artist: &str, album: &str) -> (String, String) {
+        (artist.to_string(), album.to_string())
+    }
+
+    #[test]
+    fn takes_the_album_out_of_the_artist() {
+        assert_eq!(split("Taylor Swift — reputation", ""), pair("Taylor Swift", "reputation"));
+        assert_eq!(split("A — B — C", ""), pair("A", "B — C"));
+    }
+
+    #[test]
+    fn leaves_a_plain_artist_alone() {
+        assert_eq!(split("Taylor Swift", ""), pair("Taylor Swift", ""));
+        assert_eq!(split("Jay-Z - Live", ""), pair("Jay-Z - Live", ""));
+    }
+
+    #[test]
+    fn keeps_an_album_that_is_already_there() {
+        assert_eq!(split("Artist — Album", "Album"), pair("Artist", "Album"));
+        assert_eq!(split("A — B", "Album"), pair("A — B", "Album"));
+    }
 }
