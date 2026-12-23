@@ -190,6 +190,7 @@ fn read_track(answer: &str, player: &str) -> Option<Track> {
         artwork: artwork,
         link: None,
         position_ms: position_ms,
+        position_step_ms: 0,
         length_ms: length_ms,
     };
 

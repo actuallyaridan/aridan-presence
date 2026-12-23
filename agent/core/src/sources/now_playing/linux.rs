@@ -185,6 +185,7 @@ async fn read_track(connection: &Connection, bus_name: &str, player: &str) -> Op
         artwork: artwork,
         link: None,
         position_ms: position_ms,
+        position_step_ms: 0,
         length_ms: length_ms,
     };
 

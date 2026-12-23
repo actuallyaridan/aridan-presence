@@ -116,6 +116,7 @@ impl Cider {
             artwork: artwork,
             link: info.url,
             position_ms: position_ms,
+            position_step_ms: 0,
             length_ms: info.duration_in_millis,
         };
 

@@ -224,6 +224,13 @@ async fn read_track(session: &Session, player: &str) -> Option<Track> {
 
     let (position_ms, length_ms) = read_timeline(session);
 
+    // The Apple Music app only gives its position in whole seconds, with the
+    // rest cut off. TrackClock works out the missing part.
+    let mut position_step_ms = 0;
+    if player == "apple-music" {
+        position_step_ms = 1000;
+    }
+
     // Windows hands over the cover as an image file in memory, not a web
     // address the site could load, so it is left out and iTunes is asked
     // instead - see artwork.rs.
@@ -236,6 +243,7 @@ async fn read_track(session: &Session, player: &str) -> Option<Track> {
         artwork: None,
         link: None,
         position_ms: position_ms,
+        position_step_ms: position_step_ms,
         length_ms: length_ms,
     };
 

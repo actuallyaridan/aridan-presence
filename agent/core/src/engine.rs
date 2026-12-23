@@ -330,6 +330,7 @@ mod tests {
             artwork: None,
             link: None,
             position_ms: 60_000,
+            position_step_ms: 0,
             length_ms: Some(250_000),
         }
     }
