@@ -29,6 +29,12 @@ const TICKS_FROM_1601_TO_1970: i64 = 116_444_736_000_000_000;
 // it is installed, which is the same on every normal install.
 const FIREFOX_APP_ID: &str = "308046b0af4a39cb";
 
+// How far the position the Apple Music app gives is behind what is coming out
+// of the speakers, not counting the part of a second it cuts off. Measured by
+// lining up the loudness of the same song in it and in Cider, whose position
+// is right: 1.2 seconds both times. Without this the lyrics are that late.
+const APPLE_MUSIC_LAG_MS: u64 = 1200;
+
 pub struct NowPlaying {
     // None if Windows would not hand over the media controls at all, which
     // only happens on versions older than Windows 10 1809.
@@ -222,13 +228,15 @@ async fn read_track(session: &Session, player: &str) -> Option<Track> {
         (artist, album)
     };
 
-    let (position_ms, length_ms) = read_timeline(session);
+    let (mut position_ms, length_ms) = read_timeline(session);
 
     // The Apple Music app only gives its position in whole seconds, with the
-    // rest cut off. TrackClock works out the missing part.
+    // rest cut off. TrackClock works out the missing part. On top of that the
+    // whole thing runs late, which is made up for here.
     let mut position_step_ms = 0;
     if player == "apple-music" {
         position_step_ms = 1000;
+        position_ms += APPLE_MUSIC_LAG_MS;
     }
 
     // Windows hands over the cover as an image file in memory, not a web
